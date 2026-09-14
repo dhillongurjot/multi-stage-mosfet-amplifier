@@ -4,8 +4,6 @@ An open-loop analog voltage amplifier designed to a full specification set on a 
 3.3 V supply**, using only NMOS devices, and verified in SPICE. Four stages: three
 cascaded common-source gain stages feeding a common-drain buffer.
 
-Built for ELE 404 (Electronic Circuits I) at Toronto Metropolitan University, Winter 2026.
-
 ![Full amplifier schematic](docs/amplifier-schematic.png)
 
 ---
