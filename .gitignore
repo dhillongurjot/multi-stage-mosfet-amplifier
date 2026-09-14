@@ -1,0 +1,8 @@
+# KiCad noise
+*-backups/
+*.kicad_prl
+fp-info-cache
+*.net
+.DS_Store
+_excluded/
+_QUARANTINE*
