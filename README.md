@@ -53,5 +53,3 @@ The original 1 kHz test used a 2 mV peak-to-peak input. The output ranged from 1
 3. In the schematic editor, open the simulator and enable PSpice compatibility. Run a DC operating point analysis with the load connected. Check `Vout4` and the current through `Vdd1`.
 4. For frequency response, use the existing 1 V AC input and sweep from 0.1 Hz to 1 GHz at 200 points per decade. Plot the magnitude of `Vout4` in dB. For the unloaded comparison, disconnect both `RL1` and `CL1` in a working copy.
 5. For the transient test, restore the load and set `Vin1` to a sine wave with zero offset, 1 mV peak amplitude and a frequency of 1 kHz. Plot `Vout4` over several cycles.
-
-The plots are simulation captures from the ELE404 project at Toronto Metropolitan University.
