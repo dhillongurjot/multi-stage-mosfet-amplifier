@@ -1,103 +1,57 @@
-# Multi-Stage MOSFET Amplifier
+# Multi-stage MOSFET amplifier
 
-An open-loop analog voltage amplifier designed to a full specification set on a **single
-3.3 V supply**, using only NMOS devices, and verified in SPICE. Four stages: three
-cascaded common-source gain stages feeding a common-drain buffer.
+Three common-source stages provide voltage gain from a single 3.3 V supply. A fourth NMOS transistor drives a 10 kΩ load in parallel with 2 pF. At 10.9 kHz, connecting the load reduced the simulated gain by 0.16 dB.
 
-![Full amplifier schematic](docs/amplifier-schematic.png)
+![Four-stage amplifier with a 50 Ω source and a 10 kΩ load](docs/figure-2.png)
 
----
-
-## Specification vs. measured
-
-Every requirement was met, most with substantial margin.
-
-| Parameter | Required | **Achieved** | Margin |
-|---|---|---|---|
-| Supply voltage | 3.3 V | 3.3 V | — |
-| Gain (unloaded) | ≥ 60 dB | **62.0 dB** | +2.0 dB |
-| Gain reduction under load | ≤ 10 % | **1.60 %** | 6× better |
-| Bandwidth | ≥ 500 kHz | **29.5 MHz** | 59× |
-| Input resistance | ≥ 100 kΩ | **687.5 kΩ** | 6.9× |
-| Output swing | ≥ 1.5 Vpp | **1.99 Vpp** | +0.49 Vpp |
-| Power consumption | ≤ 1 mW | **0.92 mW** | 8 % headroom |
-| Max branch current | ≤ 200 µA | **40.85 µA** | 4.9× better |
-| Load | 10 kΩ ∥ 2 pF | 10 kΩ ∥ 2 pF | — |
-
-![Gain vs frequency](docs/figure-5.png)
-
-*Frequency response. Flat gain across the passband at 62.0 dB, with the −3 dB corner far
-beyond the 500 kHz requirement.*
-
----
+[KiCad schematic](hardware/amplifier.kicad_sch) · [Full sheet](docs/amplifier-schematic.png) · [Hand calculations](docs/figure-4.png)
 
 ## Design
 
-### Why four stages
+Q1 and Q2 use 47 kΩ drain resistors. Q3 uses 39 kΩ to reduce the gain at the last common-source stage. Each stage has a 3 kΩ source resistor for DC bias and a 100 µF bypass capacitor for AC gain. The 1 µF coupling capacitors let each stage set its own gate bias.
 
-A single stage cannot reach 60 dB while staying inside the per-stage gain ceiling of 40 dB.
-Distributing the requirement across three common-source stages of roughly 20 dB each keeps
-every stage in a comfortable, predictable operating region and leaves the overall gain
-target reachable without pushing any one device hard.
+Q4 is a source follower. Its gate draws little current from Q3, so the 10 kΩ load has little effect on the gain of the preceding stages. The load connects directly to the source of Q4 and draws DC current as well as signal current.
 
-### Why all NMOS
+![Q3 and the Q4 source follower with its output load](docs/figure-3.png)
 
-Consistent device characteristics, biasing and models across every stage. NMOS also offers
-higher electron mobility than PMOS, giving more transconductance for the same bias current —
-which matters directly when the power budget is 1 mW.
+## Simulation results
 
-### Transistor sizing
+The values below, except the calculated input resistance, come from an ngspice 44.2 run using the KiCad netlist and course NMOS model. The transient run reproduced the output excursion in the original project report.
 
-| Stage | Configuration | Sizing | Role |
-|---|---|---|---|
-| 1–3 | Common-source | **W/L = 10** (identical) | Voltage gain, ~20 dB each |
-| 4 | Common-drain buffer | **W/L = 160** | Drives the load; gain ≈ 1 |
+| Quantity | Design target | Result |
+| --- | --- | --- |
+| Unloaded gain at 10.9 kHz | ≥ 60 dB | 62.05 dB |
+| Loaded gain at 10.9 kHz | ≤ 10% loss in voltage gain | 61.89 dB (1.8% loss) |
+| Loaded upper −3 dB frequency | ≥ 500 kHz bandwidth | 29.2 MHz |
+| Input bias resistance | ≥ 100 kΩ | 687.5 kΩ (2.2 MΩ ∥ 1 MΩ) |
+| Loaded DC supply power | ≤ 1 mW | 0.917 mW (3.3 V × 278 µA) |
+| Output excursion at 1 kHz | ≥ 1.5 Vpp | 1.99 Vpp |
 
-The buffer is sized 16× larger deliberately. Its job is to present a low output resistance
-so the 10 kΩ load does not pull the gain down — and output resistance falls as
-transconductance rises, which is what the larger device buys.
+At the 1.275 V output bias point, the 10 kΩ load draws about 127 µA and the 33 kΩ source resistor draws another 39 µA. Q4 therefore carries about 166 µA at idle, below the 200 µA branch limit.
 
-![Third gain stage and output buffer](docs/figure-3.png)
+![Loaded frequency response with the cursor at 10.9 kHz](docs/loaded.png)
 
-*A representative common-source stage (left) beside the common-drain buffer (right).
-Resistor-divider biasing holds the device in saturation; the drain resistor converts
-current variation into output voltage.*
+<details>
+<summary>Unloaded gain and upper cutoff plots from the original report</summary>
 
-### Decisions worth noting
+![Unloaded output gain](docs/figure-5.png)
 
-- **RD3 was reduced.** The third stage's drain resistance was lowered deliberately to limit
-  gain before the buffer, keeping the signal small enough to avoid clipping and preserve a
-  clean output swing.
-- **Source bypass capacitors.** Placed across the source resistors in each common-source
-  stage: they raise AC gain while leaving the DC bias point untouched.
-- **AC coupling between stages.** Blocks DC so each stage biases independently without
-  its neighbours shifting its operating point.
-- **The buffer is what makes the load spec achievable.** Without it the 10 kΩ ∥ 2 pF load
-  loads the final gain stage directly and the ≤ 10 % gain-reduction requirement fails.
+![High-frequency roll-off with the cursor near 29 MHz](docs/bandwidth.png)
 
----
+</details>
 
-## Verification approach
+### Output swing
 
-Hand analysis first, simulation second, and every disagreement between them treated as a
-sign that a biasing assumption was wrong rather than something to tune away.
+The original 1 kHz test used a 2 mV peak-to-peak input. The output ranged from 145 mV to 2.14 V. The lower trough flattens, so this plot establishes the voltage excursion only. A distortion limit would be needed to specify the usable linear swing.
 
-![Hand calculations](docs/figure-4.png)
+![Transient waveform with cursors at the output minimum and maximum](docs/transient.png)
 
-*Manual small-signal analysis — operating points, transconductance and per-stage gain —
-worked out before simulation and reconciled against it at each iteration.*
+## Running the simulation
 
----
+1. Open [amplifier.kicad_pro](hardware/amplifier.kicad_pro) in KiCad 10. The schematic can be inspected without the device model.
+2. For simulation, place the course-supplied model at `hardware/models/nmos_t.txt`. It must define the `nmos_3p3` subcircuit. The model is excluded from version control.
+3. In the schematic editor, open the simulator and enable PSpice compatibility. Run a DC operating point analysis with the load connected. Check `Vout4` and the current through `Vdd1`.
+4. For frequency response, use the existing 1 V AC input and sweep from 0.1 Hz to 1 GHz at 200 points per decade. Plot the magnitude of `Vout4` in dB. For the unloaded comparison, disconnect both `RL1` and `CL1` in a working copy.
+5. For the transient test, restore the load and set `Vin1` to a sine wave with zero offset, 1 mV peak amplitude and a frequency of 1 kHz. Plot `Vout4` over several cycles.
 
-## Tools
-
-KiCad (schematic capture) · ngspice (DC operating point, AC sweep, transient) ·
-NMOS device models supplied with the course
-
-## Notes
-
-- **Project source is not published here.** This repository documents the design; the KiCad
-  project remains coursework for an active course. Happy to walk through it in an interview.
-- The NMOS process models were provided by the course, not authored here.
-
-© 2026 Gurjot Singh Dhillon. Documentation and figures only.
+The plots are simulation captures from the ELE404 project at Toronto Metropolitan University.

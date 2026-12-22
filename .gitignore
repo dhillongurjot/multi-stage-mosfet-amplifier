@@ -6,3 +6,8 @@ fp-info-cache
 .DS_Store
 _excluded/
 _QUARANTINE*
+
+# Local course models and simulation sessions
+/hardware/models/*.txt
+*.wbk
+*.kicad_sch.lck
